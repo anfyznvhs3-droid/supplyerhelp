@@ -10,10 +10,22 @@ import {
   PILOT_SUPPLIER_ID,
   PILOT_SUPPLIER_NAME,
 } from "../../src/lib/pilot-config";
+import { createLotSubmission } from "../../src/lib/submissions";
 import { db } from "../../src/lib/db";
 
 const SUPPLIER_ONBOARDING_CODE = "246810";
+const INTERNAL_ACCESS_CODE = "replace-with-an-internal-login-code";
 const LOT_NUMBER = "LOT-240428-01";
+
+function buildPilotMeasurements() {
+  return PILOT_MEASUREMENT_DEFINITIONS.map((measurementDefinition, index) => ({
+    key: measurementDefinition.key,
+    label: measurementDefinition.label,
+    unit: measurementDefinition.unit,
+    sortOrder: measurementDefinition.sortOrder,
+    value: Number((12.34 + index).toFixed(2)),
+  }));
+}
 
 async function resetPilotSupplier() {
   const onboardingCodeHash = hashAccessCode(SUPPLIER_ONBOARDING_CODE);
@@ -199,4 +211,34 @@ test("missing supplier sessions are cleared before redirecting back to login", a
   await expect(
     page.getByRole("button", { name: "Activate supplier session" }),
   ).toBeVisible();
+});
+
+test("internal users can open the quality dashboard and review the current LOT entries", async ({
+  page,
+}) => {
+  await createLotSubmission({
+    supplierId: PILOT_SUPPLIER_ID,
+    lotNumber: LOT_NUMBER,
+    measurements: buildPilotMeasurements(),
+    submittedAt: new Date("2026-04-28T06:00:00.000Z"),
+  });
+
+  await page.goto("/internal");
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.getByLabel("Internal access code").fill(INTERNAL_ACCESS_CODE);
+  await page.getByRole("button", { name: "Open internal workspace" }).click();
+
+  await expect(page).toHaveURL(/\/internal$/);
+  await expect(
+    page.getByRole("heading", { name: "Quality dashboard" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Current LOT entries" }),
+  ).toBeVisible();
+  const lotTable = page.getByRole("table");
+
+  await expect(lotTable.getByText(PILOT_SUPPLIER_NAME)).toBeVisible();
+  await expect(lotTable.getByText(PILOT_PART_NAME)).toBeVisible();
+  await expect(lotTable.getByText(LOT_NUMBER)).toBeVisible();
 });
