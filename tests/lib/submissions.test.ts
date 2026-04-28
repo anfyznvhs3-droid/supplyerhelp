@@ -1,5 +1,6 @@
 import {
   createLotSubmission,
+  parseStrictMeasurementValue,
   type SubmissionRecord,
 } from "@/lib/submissions";
 
@@ -62,6 +63,15 @@ function createSubmissionDatabaseStub({
     },
   };
 }
+
+describe("parseStrictMeasurementValue", () => {
+  it("rejects malformed numeric strings instead of truncating them", () => {
+    expect(parseStrictMeasurementValue("12abc")).toBeNull();
+    expect(parseStrictMeasurementValue("12mm")).toBeNull();
+    expect(parseStrictMeasurementValue("12.34")).toBe(12.34);
+    expect(parseStrictMeasurementValue(" 12.34 ")).toBe(12.34);
+  });
+});
 
 describe("createLotSubmission", () => {
   it("requires a LOT number", async () => {

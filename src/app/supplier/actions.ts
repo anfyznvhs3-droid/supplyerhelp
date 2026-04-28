@@ -2,6 +2,7 @@
 
 import {
   createLotSubmission,
+  parseStrictMeasurementValue,
   type SubmissionMeasurementInput,
 } from "@/lib/submissions";
 import { PILOT_MEASUREMENT_DEFINITIONS } from "@/lib/pilot-config";
@@ -33,10 +34,10 @@ function parseMeasurements(
   const measurements: SubmissionMeasurementInput[] = [];
 
   for (const definition of PILOT_MEASUREMENT_DEFINITIONS) {
-    const rawValue = getFormValue(formData, definition.key).trim();
-    const value = Number.parseFloat(rawValue);
+    const rawValue = getFormValue(formData, definition.key);
+    const value = parseStrictMeasurementValue(rawValue);
 
-    if (!rawValue || !Number.isFinite(value)) {
+    if (value === null) {
       return {
         ok: false,
         error: `Enter a valid ${definition.label.toLowerCase()} value.`,

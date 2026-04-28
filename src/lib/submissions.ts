@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { getSubmissionTimingStatus } from "@/lib/status";
 
+const STRICT_MEASUREMENT_VALUE_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
+
 export type SubmissionMeasurementInput = {
   key: string;
   label: string;
@@ -94,6 +96,20 @@ export type SubmissionDatabase = {
     callback: (tx: SubmissionTransactionClient) => Promise<T>,
   ): Promise<T>;
 };
+
+export function parseStrictMeasurementValue(input: string) {
+  const normalizedInput = input.trim();
+  if (!normalizedInput) {
+    return null;
+  }
+
+  if (!STRICT_MEASUREMENT_VALUE_PATTERN.test(normalizedInput)) {
+    return null;
+  }
+
+  const value = Number(normalizedInput);
+  return Number.isFinite(value) ? value : null;
+}
 
 function copyMeasurementSnapshots(measurements: SubmissionMeasurementInput[]) {
   return measurements.map((measurement) => ({
