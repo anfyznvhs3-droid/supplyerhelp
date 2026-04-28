@@ -81,7 +81,7 @@ export default async function SupplierPage() {
   });
 
   if (!supplier || supplier.partKey !== session.partKey) {
-    redirect("/login");
+    redirect("/supplier/invalid-session");
   }
 
   const latestSubmissionAt =
