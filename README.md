@@ -22,6 +22,8 @@ npm run dev
 
 Open `http://localhost:3000`.
 
+The default SQLite database path is repo-root `data/dev.db`.
+
 ## Verification
 
 ```bash

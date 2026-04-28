@@ -1,6 +1,6 @@
 import { defineConfig } from "prisma/config";
 
-const DEFAULT_SQLITE_URL = "file:../data/dev.db";
+const DEFAULT_SQLITE_URL = "file:./data/dev.db";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",

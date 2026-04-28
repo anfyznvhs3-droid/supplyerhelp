@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "@prisma/client";
 
-const DEFAULT_DATABASE_URL = "file:../data/dev.db";
+const DEFAULT_DATABASE_URL = "file:./data/dev.db";
 const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../..",
