@@ -9,74 +9,76 @@ datasource db {
 model Supplier {
   id                     String                  @id
   name                   String
+  partKey                String
+  partName               String
   onboardingCodeHash     String
-  partFamily             String
-  timezone               String
+  onboardingCodeIssuedAt DateTime
+  onboardingCodeUsedAt   DateTime?
   measurementDefinitions MeasurementDefinition[]
-  submissionRules        SubmissionRule[]
+  submissionRule         SubmissionRule?
   lotSubmissions         LotSubmission[]
   createdAt              DateTime                @default(now())
   updatedAt              DateTime                @updatedAt
 }
 
 model MeasurementDefinition {
-  id                String           @id
-  supplierId        String
-  key               String
-  label             String
-  unit              String
-  sortOrder         Int
-  required          Boolean          @default(true)
-  supplier          Supplier         @relation(fields: [supplierId], references: [id], onDelete: Cascade)
-  lotMeasurements   LotMeasurement[]
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
+  id         String   @id
+  supplierId String
+  key        String
+  label      String
+  unit       String
+  sortOrder  Int
+  required   Boolean  @default(true)
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@unique([supplierId, key])
   @@index([supplierId, sortOrder])
 }
 
 model SubmissionRule {
-  id                 String   @id
-  supplierId         String
-  submissionType     String
-  cadence            String
-  cutoffTimeLocal    String
-  timezone           String
-  minimumSubmissions Int      @default(1)
-  isActive           Boolean  @default(true)
-  supplier           Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-
-  @@index([supplierId, isActive])
+  id           String   @id
+  supplierId   String   @unique
+  timezone     String
+  cutoffHour   Int
+  cutoffMinute Int
+  description  String
+  supplier     Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 model LotSubmission {
   id           String           @id @default(cuid())
   supplierId   String
-  lotCode      String
-  partFamily   String
+  lotNumber    String
+  version      Int
+  isCurrent    Boolean          @default(true)
   submittedAt  DateTime         @default(now())
+  supersededAt DateTime?
   supplier     Supplier         @relation(fields: [supplierId], references: [id], onDelete: Cascade)
   measurements LotMeasurement[]
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
-  @@index([supplierId, submittedAt])
-  @@index([supplierId, partFamily, submittedAt])
+  @@unique([supplierId, lotNumber, version])
+  @@index([supplierId, lotNumber, submittedAt])
+  @@index([supplierId, isCurrent, submittedAt])
 }
 
 model LotMeasurement {
-  id                      String                @id @default(cuid())
-  lotSubmissionId         String
-  measurementDefinitionId String
-  value                   Float
-  lotSubmission           LotSubmission         @relation(fields: [lotSubmissionId], references: [id], onDelete: Cascade)
-  measurementDefinition   MeasurementDefinition @relation(fields: [measurementDefinitionId], references: [id], onDelete: Cascade)
-  createdAt               DateTime              @default(now())
-  updatedAt               DateTime              @updatedAt
+  id              String        @id @default(cuid())
+  lotSubmissionId String
+  key             String
+  label           String
+  unit            String
+  value           Float
+  sortOrder       Int
+  lotSubmission   LotSubmission @relation(fields: [lotSubmissionId], references: [id], onDelete: Cascade)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  @@unique([lotSubmissionId, measurementDefinitionId])
-  @@index([measurementDefinitionId])
+  @@unique([lotSubmissionId, key])
+  @@index([lotSubmissionId, sortOrder])
 }

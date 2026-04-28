@@ -1,7 +1,9 @@
 export const PILOT_SUPPLIER_ID = "supplier-acme";
 export const PILOT_SUPPLIER_NAME = "ACME Components";
-export const PILOT_PART_FAMILY = "acme-widget-family";
+export const PILOT_PART_KEY = "acme-widget-001";
+export const PILOT_PART_NAME = "ACME Widget 001";
 export const PILOT_TIMEZONE = "Asia/Seoul";
+export const PILOT_ONBOARDING_CODE_ISSUED_AT = "2026-01-02T00:00:00.000Z";
 
 export type PilotMeasurementKey = "length" | "width" | "height";
 
@@ -43,20 +45,16 @@ export const PILOT_MEASUREMENT_DEFINITIONS: PilotMeasurementDefinition[] = [
 
 export type PilotSubmissionRule = {
   id: string;
-  submissionType: "LOT";
-  cadence: "BUSINESS_DAY";
-  cutoffTimeLocal: "17:00";
   timezone: typeof PILOT_TIMEZONE;
-  minimumSubmissions: 1;
-  isActive: true;
+  cutoffHour: 17;
+  cutoffMinute: 0;
+  description: "At least one LOT submission by 17:00 Asia/Seoul each business day.";
 };
 
 export const PILOT_SUBMISSION_RULE: PilotSubmissionRule = {
   id: "submission-rule-lot-business-day-1700",
-  submissionType: "LOT",
-  cadence: "BUSINESS_DAY",
-  cutoffTimeLocal: "17:00",
   timezone: PILOT_TIMEZONE,
-  minimumSubmissions: 1,
-  isActive: true,
+  cutoffHour: 17,
+  cutoffMinute: 0,
+  description: "At least one LOT submission by 17:00 Asia/Seoul each business day.",
 };
