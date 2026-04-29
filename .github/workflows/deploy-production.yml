@@ -1,0 +1,61 @@
+name: deploy-production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref_name == 'master' || github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Confirm CI passed for target commit
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: "ci.yml",
+              head_sha: context.sha,
+              status: "completed",
+            });
+
+            const passedRun = data.workflow_runs.find(
+              (run) => run.conclusion === "success",
+            );
+
+            if (!passedRun) {
+              core.setFailed(
+                `No successful ci workflow run found for ${context.sha}.`,
+              );
+            }
+
+      - name: Deploy to production host
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.PRODUCTION_SSH_HOST }}
+          username: ${{ secrets.PRODUCTION_SSH_USER }}
+          key: ${{ secrets.PRODUCTION_SSH_KEY }}
+          port: ${{ secrets.PRODUCTION_SSH_PORT || 22 }}
+          fingerprint: ${{ secrets.PRODUCTION_SSH_FINGERPRINT }}
+          script_stop: true
+          script: |
+            set -eu
+            cd /srv/supplier-lot-portal
+            test -f .env
+            git fetch origin ${{ github.ref_name }}
+            git checkout --detach ${{ github.sha }}
+            mkdir -p data
+            docker compose up -d --build --remove-orphans
