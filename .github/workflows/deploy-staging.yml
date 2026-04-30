@@ -1,0 +1,46 @@
+name: deploy-staging
+
+on:
+  workflow_run:
+    workflows:
+      - ci
+    types:
+      - completed
+    branches:
+      - master
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to staging host
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.STAGING_SSH_HOST }}
+          username: ${{ secrets.STAGING_SSH_USER }}
+          key: ${{ secrets.STAGING_SSH_KEY }}
+          port: ${{ secrets.STAGING_SSH_PORT || 22 }}
+          fingerprint: ${{ secrets.STAGING_SSH_FINGERPRINT }}
+          script_stop: true
+          script: |
+            set -eu
+            cd /srv/supplier-lot-portal
+            test -f .env
+            git fetch origin ${{ github.event.workflow_run.head_branch }}
+            git checkout --detach ${{ github.event.workflow_run.head_sha }}
+            mkdir -p data
+            docker compose up -d --build --remove-orphans

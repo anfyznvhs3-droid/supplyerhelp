@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Supplier {
+  id                     String                  @id
+  name                   String
+  partKey                String
+  partName               String
+  onboardingCodeHash     String
+  onboardingCodeIssuedAt DateTime
+  onboardingCodeUsedAt   DateTime?
+  measurementDefinitions MeasurementDefinition[]
+  submissionRule         SubmissionRule?
+  lotSubmissions         LotSubmission[]
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+}
+
+model MeasurementDefinition {
+  id         String   @id
+  supplierId String
+  key        String
+  label      String
+  unit       String
+  sortOrder  Int
+  required   Boolean  @default(true)
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([supplierId, key])
+  @@index([supplierId, sortOrder])
+}
+
+model SubmissionRule {
+  id           String   @id
+  supplierId   String   @unique
+  timezone     String
+  cutoffHour   Int
+  cutoffMinute Int
+  description  String
+  supplier     Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model LotSubmission {
+  id           String           @id @default(cuid())
+  supplierId   String
+  lotNumber    String
+  version      Int
+  isCurrent    Boolean          @default(true)
+  submittedAt  DateTime         @default(now())
+  supersededAt DateTime?
+  supplier     Supplier         @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  measurements LotMeasurement[]
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([supplierId, lotNumber, version])
+  @@index([supplierId, lotNumber, submittedAt])
+  @@index([supplierId, isCurrent, submittedAt])
+}
+
+model LotMeasurement {
+  id              String        @id @default(cuid())
+  lotSubmissionId String
+  key             String
+  label           String
+  unit            String
+  value           Float
+  sortOrder       Int
+  lotSubmission   LotSubmission @relation(fields: [lotSubmissionId], references: [id], onDelete: Cascade)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([lotSubmissionId, key])
+  @@index([lotSubmissionId, sortOrder])
+}
